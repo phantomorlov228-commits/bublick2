@@ -1,0 +1,1062 @@
+<title>Бублик Трекер</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: липкая шапка с аватаркой и табами «Главная / Графики»;
+   на Главной — плакат-напоминалка, статы, быстрые кнопки (включая тумблер сна), лента;
+   на Графиках — недели в процентах для подгузников/кормлений/сна, графики веса и роста.
+   Палитра: приглушённый лавандово-шалфейный, уютная, без резких контрастов. */
+:root{
+  --bg:#f3f1f8; --glow:rgba(167,139,208,.16); --surface:#ffffff; --fg:#352f46; --muted:#8c86a3;
+  --accent:#a78bd0; --accent-ink:#2e1f47;
+  --accent2:#6fab9c; --accent2-ink:#0f2e27;
+  --accent3:#dba94f; --accent3-ink:#4a3406;
+  --accent4:#7aa0d6; --accent4-ink:#0c2846;
+  --accent5:#d98aa6; --accent5-ink:#48101f;
+  --accent6:#9089d6; --accent6-ink:#201a46;
+  --border:rgba(53,47,70,.10); --danger:#c75c6a;
+  --poster-bg:#6e3b44; --poster-fg:#f1e3c3; --poster-edge:#4c2730;
+  --shadow:0 1px 2px rgba(53,47,70,.06), 0 8px 22px rgba(53,47,70,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a1822; --glow:rgba(144,137,214,.14); --surface:#242230; --fg:#efecf7; --muted:#a8a1bf;
+    --accent:#c0a6e8; --accent-ink:#241536;
+    --accent2:#8fcabb; --accent2-ink:#06201a;
+    --accent3:#e8c372; --accent3-ink:#2c1f04;
+    --accent4:#9bc0ea; --accent4-ink:#071c30;
+    --accent5:#eaa7c0; --accent5-ink:#330a16;
+    --accent6:#b3a8ee; --accent6-ink:#161136;
+    --border:rgba(239,236,247,.12); --danger:#e2828e;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.35);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1a1822; --glow:rgba(144,137,214,.14); --surface:#242230; --fg:#efecf7; --muted:#a8a1bf;
+  --accent:#c0a6e8; --accent-ink:#241536;
+  --accent2:#8fcabb; --accent2-ink:#06201a;
+  --accent3:#e8c372; --accent3-ink:#2c1f04;
+  --accent4:#9bc0ea; --accent4-ink:#071c30;
+  --accent5:#eaa7c0; --accent5-ink:#330a16;
+  --accent6:#b3a8ee; --accent6-ink:#161136;
+  --border:rgba(239,236,247,.12); --danger:#e2828e;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse 120% 50% at 50% -10%, var(--glow), transparent 60%), var(--bg);
+  color:var(--fg);font-family:Nunito,system-ui,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));}
+h1,h2,h3,.brand{font-family:Fredoka,system-ui,sans-serif}
+button{font-family:inherit;color:inherit}
+.app{max-width:480px;margin:0 auto;padding-bottom:48px}
+
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);
+  margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--border)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:10;background:var(--bg)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:10px}
+.brand{font-size:1.18rem;font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;background:linear-gradient(135deg, var(--accent), var(--accent6));color:#fff;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  animation:breathe 6s ease-in-out infinite;background-size:cover;background-position:center}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.avatar{animation:none}}
+.brand-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.version{font-size:.66rem;color:var(--muted);font-weight:700;background:var(--border);
+  border-radius:999px;padding:2px 8px;font-family:Nunito;flex-shrink:0}
+.icon-btn{width:40px;height:40px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);font-size:1.1rem;cursor:pointer;flex-shrink:0}
+.icon-btn:active{transform:scale(.94)}
+
+.tabs{display:flex;gap:6px;margin:14px 0 4px;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:4px}
+.tabs button{flex:1;padding:9px 6px;border:none;border-radius:9px;background:transparent;
+  font-weight:800;font-size:.86rem;color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+.poster{background:var(--poster-bg);color:var(--poster-fg);border-radius:14px;
+  padding:14px 16px;margin:14px 0;border:2px solid var(--poster-edge);box-shadow:var(--shadow)}
+.poster .ptitle{font-family:Fredoka;font-weight:700;font-size:.98rem;letter-spacing:.02em;
+  text-transform:uppercase;margin-bottom:8px;text-align:center}
+.poster .pitem{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:9px;
+  cursor:pointer;font-weight:700;font-size:.9rem}
+.poster .pitem:active{background:rgba(0,0,0,.14)}
+.poster .box{width:22px;height:22px;flex-shrink:0;border:2px solid var(--poster-fg);border-radius:5px;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.poster .pitem[data-done="true"] .box{background:var(--poster-fg);color:var(--poster-bg)}
+.poster .pitem[data-done="true"] .txt{text-decoration:line-through;opacity:.75}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.stat-tile{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:10px 8px;text-align:center;box-shadow:var(--shadow)}
+.stat-tile .num{font-family:Fredoka;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.stat-tile .lbl{font-size:.68rem;color:var(--muted);margin-top:2px}
+
+.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 18px}
+.qa{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;
+  border-radius:16px;border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;box-shadow:var(--shadow);min-width:0}
+.qa:active{transform:scale(.96)}
+.qa .emoji{font-size:1.3rem}
+.qa span:last-child{font-size:.64rem;font-weight:700;color:var(--muted);text-align:center}
+.qa[data-active="true"]{outline:2px solid var(--accent)}
+.sleep-dot{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;
+  background:var(--accent6);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sleep-dot{animation:none}}
+
+#formArea{margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 12px;font-size:1rem}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:.78rem;color:var(--muted);font-weight:700}
+.field input[type=number],.field input[type=datetime-local],.field textarea{
+  border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:1rem;
+  background:var(--bg);color:var(--fg);font-family:inherit;width:100%}
+.field textarea{resize:vertical;min-height:64px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:64px;padding:10px 6px;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg);cursor:pointer;font-weight:700;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.card-actions{display:flex;gap:8px;margin-top:4px}
+.btn{flex:1;padding:11px;border-radius:10px;border:none;font-weight:700;cursor:pointer;font-size:.95rem}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--fg)}
+.btn:active{transform:scale(.98)}
+
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.chart-card h3{margin:0 0 4px;font-size:.95rem}
+.chart-card svg{width:100%;height:auto;display:block;margin-top:8px}
+.pct-row{display:flex;align-items:baseline;gap:8px;margin-top:2px;flex-wrap:wrap}
+.pct-badge{font-family:Fredoka;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.pct-sub{font-size:.76rem;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:18px;height:96px;margin-top:12px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar-col .bar{width:60%;border-radius:6px 6px 0 0;min-height:3px}
+.bar-col .val{font-size:.74rem;font-weight:800;font-variant-numeric:tabular-nums}
+.bar-col .lbl{font-size:.66rem;color:var(--muted)}
+
+.day-label{font-size:.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.04em;margin:18px 0 8px}
+.entry{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:var(--shadow)}
+.entry .ic{width:34px;height:34px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  font-size:1rem;flex-shrink:0}
+.entry .ic.feed{background:color-mix(in srgb, var(--accent) 22%, transparent)}
+.entry .ic.diaper{background:color-mix(in srgb, var(--accent2) 22%, transparent)}
+.entry .ic.weight{background:color-mix(in srgb, var(--accent3) 22%, transparent)}
+.entry .ic.height{background:color-mix(in srgb, var(--accent4) 22%, transparent)}
+.entry .ic.nurofen{background:color-mix(in srgb, var(--accent5) 22%, transparent)}
+.entry .ic.sleep{background:color-mix(in srgb, var(--accent6) 22%, transparent)}
+.entry .ic.note{background:var(--border)}
+.entry .main{flex:1;min-width:0}
+.entry .title{font-weight:700;font-size:.92rem}
+.entry .sub{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .time{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;flex-shrink:0}
+.entry .del{background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:4px;flex-shrink:0}
+.entry .del[data-confirm="true"]{color:var(--danger);font-weight:800;font-size:.72rem}
+
+.empty{text-align:center;padding:36px 12px;color:var(--muted)}
+.empty .big{font-size:2.2rem;margin-bottom:8px}
+
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--surface);
+  border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));
+  max-height:82vh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.sheet h3{margin-top:0}
+.sheet textarea{width:100%;min-height:110px;border:1px solid var(--border);border-radius:10px;
+  padding:10px;background:var(--bg);color:var(--fg);font-family:ui-monospace,monospace;font-size:.8rem}
+.sheet .row{display:flex;gap:8px;margin:10px 0}
+.note{font-size:.8rem;color:var(--muted);line-height:1.4}
+[hidden]{display:none!important}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="avatar" id="avatar" title="Нажми, чтобы добавить фото">👶</div>
+        <input type="file" id="avatarInput" accept="image/*" hidden>
+        <span class="brand-text">Бублик Трекер</span>
+        <span class="version" id="verEl">v1.02</span>
+      </div>
+      <button class="icon-btn" id="btnSettings" aria-label="Настройки и экспорт">⚙️</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="home" aria-pressed="true">Главная</button>
+      <button data-tab="charts" aria-pressed="false">Графики</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tabHome">
+      <div class="poster" id="poster"></div>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="quick-actions" id="quickActions">
+        <button class="qa" data-type="feed"><span class="emoji">🍼</span><span>Кормление</span></button>
+        <button class="qa" data-type="diaper"><span class="emoji">💩</span><span>Подгузник</span></button>
+        <button class="qa" data-type="sleep"><span class="sleep-dot" id="sleepDot" hidden></span><span class="emoji">😴</span><span>Сон</span></button>
+        <button class="qa" data-type="weight"><span class="emoji">⚖️</span><span>Вес</span></button>
+        <button class="qa" data-type="height"><span class="emoji">📏</span><span>Рост</span></button>
+        <button class="qa" data-type="nurofen"><span class="emoji">💊</span><span>Нурофен</span></button>
+        <button class="qa" data-type="solid"><span class="emoji">🥣</span><span>Прикорм</span></button>
+        <button class="qa" data-type="note"><span class="emoji">📝</span><span>Заметка</span></button>
+      </section>
+
+      <section id="formArea"></section>
+
+      <section id="timeline"></section>
+    </section>
+
+    <section id="tabCharts" hidden>
+      <div id="chartsWrap"></div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<div class="sheet" id="settingsSheet" hidden>
+  <h3>Настройки и перенос данных</h3>
+  <p class="note" id="syncStatus">Записи хранятся только в этом браузере.</p>
+  <p class="note">Экспорт и импорт ниже — запасной способ перенести данные вручную.</p>
+  <div class="row">
+    <button class="btn btn-primary" id="btnExport">Скопировать все записи</button>
+  </div>
+  <textarea id="exportBox" readonly placeholder="Нажми «Скопировать все записи»"></textarea>
+  <p class="note" style="margin-top:14px">Чтобы загрузить данные с другого телефона — вставь
+    скопированный текст сюда и нажми «Загрузить».</p>
+  <textarea id="importBox" placeholder="Вставь сюда скопированный текст"></textarea>
+  <div class="row">
+    <button class="btn btn-ghost" id="btnImport">Загрузить</button>
+    <button class="btn btn-ghost" id="btnClose">Закрыть</button>
+  </div>
+  <p class="note" id="importMsg"></p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STORE_KEY = "bublik_entries_v1";
+  var DAILY_KEY = "bublik_daily_v1";
+  var SLEEP_KEY = "bublik_sleep_v1";
+  var TAB_KEY = "bublik_tab_v1";
+  var AVATAR_KEY = "bublik_avatar_v1";
+  var AVATAR_DATA_URI = "";
+  try { AVATAR_DATA_URI = localStorage.getItem(AVATAR_KEY) || ""; } catch(e){}
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDJKTnOLl6nLUvXeEExAp-brFe8QDLawQY",
+    authDomain: "bublick-682d9.firebaseapp.com",
+    projectId: "bublick-682d9",
+    storageBucket: "bublick-682d9.firebasestorage.app",
+    messagingSenderId: "554210705106",
+    appId: "1:554210705106:web:1857f7dd28a61035f4f70b"
+  };
+  var FAMILY_CODE_KEY = "bublik_family_code_v1";
+  var FAMILY_CODE = "";
+  try {
+    var hashCode = decodeURIComponent((location.hash || "").replace(/^#/, "")).trim();
+    if (hashCode) { FAMILY_CODE = hashCode; localStorage.setItem(FAMILY_CODE_KEY, hashCode); }
+    else { FAMILY_CODE = localStorage.getItem(FAMILY_CODE_KEY) || ""; }
+  } catch(e){}
+    var entries = [];
+  var daily ={ date:"", vitd:false, eyedrops:false };
+  var sleepState = null; // {start: ts} пока сон идёт, иначе null
+
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function loadEntries(){
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(entries)) entries = [];
+    } catch(e){ entries = []; }
+  }
+  function cacheEntries(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(entries)); } catch(e){}
+  }
+  function saveEntries(){
+    cacheEntries();
+    if(cloudOn) trackChanges();
+  }
+  function loadDaily(){
+    try {
+      var raw = localStorage.getItem(DAILY_KEY);
+      daily = raw ? JSON.parse(raw) : { date:"", vitd:false, eyedrops:false };
+    } catch(e){ daily = { date:"", vitd:false, eyedrops:false }; }
+    if(daily.date !== todayKey()){ daily = { date: todayKey(), vitd:false, eyedrops:false }; saveDaily(); }
+  }
+  function cacheDaily(){
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(daily)); } catch(e){}
+  }
+  function saveDaily(){
+    cacheDaily();
+    if(cloudOn){ flags.dailyDirty = true; persistSync(); syncSoon(); }
+  }
+  function loadSleepState(){
+    try {
+      var raw = localStorage.getItem(SLEEP_KEY);
+      sleepState = raw ? JSON.parse(raw) : null;
+    } catch(e){ sleepState = null; }
+  }
+  function cacheSleepState(){
+    try {
+      if(sleepState) localStorage.setItem(SLEEP_KEY, JSON.stringify(sleepState));
+      else localStorage.removeItem(SLEEP_KEY);
+    } catch(e){}
+  }
+  function saveSleepState(){
+    cacheSleepState();
+    if(cloudOn){ flags.sleepDirty = true; persistSync(); syncSoon(); }
+  }
+
+  // ---------- облачная синхронизация (Firestore через обычные запросы, без SDK) ----------
+  var cloudOn = false, syncBusy = false, syncAgain = false, syncTimer = null, lastErr = "";
+  var KNOWN_KEY = "bublik_known_v2", PEND_KEY = "bublik_pending_v2", FLAGS_KEY = "bublik_flags_v2";
+  var known = {}, pendAdd = {}, pendDel = {}, flags = { sleepDirty:false, dailyDirty:false, avatarDirty:false, migrated:false };
+
+  function lsGet(k, def){ try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : def; } catch(e){ return def; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  function persistSync(){ lsSet(KNOWN_KEY, known); lsSet(PEND_KEY, { add:pendAdd, del:pendDel }); lsSet(FLAGS_KEY, flags); }
+
+  function setSync(state){
+    var st = document.getElementById("syncStatus");
+    var ver = document.getElementById("verEl");
+    var txt = {
+      local: "Облако не подключено: записи хранятся только на этом телефоне.",
+      connecting: "Подключаюсь к облаку…",
+      ok: "☁️ Синхронизация включена: записи видны на всех телефонах семьи.",
+      err: "⚠️ Нет связи с облаком. Записи сохраняются на телефоне и отправятся, когда связь появится."
+    }[state];
+    if(st) st.textContent = txt + (state==="err" && lastErr ? " Ошибка: " + lastErr : "");
+    if(ver) ver.textContent = "v1.02" + (state==="ok" ? " ☁" : state==="err" ? " ⚠" : "");
+  }
+  function cloudFail(err){
+    lastErr = err ? ((err.message || String(err))) : "";
+    setSync("err");
+  }
+
+  function apiUrl(path, extra){
+    return "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(FIREBASE_CONFIG.projectId) +
+      "/databases/(default)/documents/families/" + encodeURIComponent(FAMILY_CODE) + path +
+      "?key=" + encodeURIComponent(FIREBASE_CONFIG.apiKey) + (extra || "");
+  }
+  function req(method, path, body, extra){
+    var opts = { method: method };
+    if(body){ opts.headers = { "Content-Type":"application/json" }; opts.body = JSON.stringify(body); }
+    return fetch(apiUrl(path, extra), opts).then(function(r){
+      if(!r.ok){
+        return r.text().then(function(t){
+          var m = t;
+          try { var j = JSON.parse(t); if(j.error) m = j.error.status + ": " + j.error.message; } catch(e){}
+          var er = new Error(r.status + " " + m); er.status = r.status; throw er;
+        });
+      }
+      return r.json();
+    });
+  }
+  function toFs(o){
+    var f = {};
+    Object.keys(o).forEach(function(k){
+      var v = o[k];
+      if(v === null || v === undefined) f[k] = { nullValue: null };
+      else if(typeof v === "number") f[k] = { doubleValue: v };
+      else if(typeof v === "boolean") f[k] = { booleanValue: v };
+      else f[k] = { stringValue: String(v) };
+    });
+    return { fields: f };
+  }
+  function fromFs(doc){
+    var o = {}, f = (doc && doc.fields) || {};
+    Object.keys(f).forEach(function(k){
+      var v = f[k];
+      if("stringValue" in v) o[k] = v.stringValue;
+      else if("doubleValue" in v) o[k] = Number(v.doubleValue);
+      else if("integerValue" in v) o[k] = Number(v.integerValue);
+      else if("booleanValue" in v) o[k] = v.booleanValue;
+      else o[k] = null;
+    });
+    return o;
+  }
+
+  // что изменилось локально с последней синхронизации
+  function trackChanges(){
+    var have = {};
+    entries.forEach(function(e){
+      have[e.id] = true;
+      if(!known[e.id]) pendAdd[e.id] = true;
+    });
+    Object.keys(known).forEach(function(id){
+      if(!have[id]){ delete known[id]; pendDel[id] = true; }
+    });
+    Object.keys(pendAdd).forEach(function(id){
+      if(!have[id]) delete pendAdd[id];
+    });
+    persistSync();
+    syncSoon();
+  }
+
+  function syncSoon(){
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 300);
+  }
+
+  function getOrNull(path){
+    return req("GET", path).catch(function(er){ if(er.status === 404) return null; throw er; });
+  }
+
+  function pullAll(){
+    var all = [];
+    function page(tok){
+      return req("GET", "/entries", null, "&pageSize=300" + (tok ? "&pageToken=" + encodeURIComponent(tok) : "")).then(function(j){
+        (j.documents || []).forEach(function(d){ var o = fromFs(d); if(o.id) all.push(o); });
+        if(j.nextPageToken) return page(j.nextPageToken);
+      });
+    }
+    return page("").then(function(){
+      return Promise.all([ getOrNull("/state/sleep"), getOrNull("/state/daily"), getOrNull("/state/avatar") ]);
+    }).then(function(res){
+      var cloudIds = {};
+      all.forEach(function(o){ cloudIds[o.id] = true; });
+      var keep = entries.filter(function(e){ return pendAdd[e.id] && !cloudIds[e.id]; });
+      var list = all.filter(function(o){ return !pendDel[o.id]; }).concat(keep);
+      known = {};
+      list.forEach(function(o){ if(!pendAdd[o.id]) known[o.id] = true; });
+      entries = list; cacheEntries();
+
+      if(!flags.sleepDirty){
+        var sv = res[0] ? fromFs(res[0]) : null;
+        sleepState = (sv && sv.start) ? { start: sv.start } : null;
+        cacheSleepState();
+      }
+      if(!flags.dailyDirty){
+        var dv = res[1] ? fromFs(res[1]) : null;
+        if(dv && dv.date === todayKey()){
+          daily = { date: dv.date, vitd: !!dv.vitd, eyedrops: !!dv.eyedrops };
+          cacheDaily();
+        }
+      }
+      var av = res[2] ? fromFs(res[2]) : null;
+      if(av && av.data && av.data !== AVATAR_DATA_URI){ setAvatar(av.data, true); }
+      renderAll();
+    });
+  }
+
+  function syncNow(){
+    if(!cloudOn) return;
+    if(syncBusy){ syncAgain = true; return; }
+    syncBusy = true; syncAgain = false;
+    var chain = Promise.resolve();
+    Object.keys(pendAdd).forEach(function(id){
+      var e = entries.filter(function(x){ return x.id === id; })[0];
+      if(!e){ delete pendAdd[id]; return; }
+      chain = chain.then(function(){
+        return req("PATCH", "/entries/" + encodeURIComponent(id), toFs(e)).then(function(){
+          delete pendAdd[id]; known[id] = true;
+        });
+      });
+    });
+    Object.keys(pendDel).forEach(function(id){
+      chain = chain.then(function(){
+        return req("DELETE", "/entries/" + encodeURIComponent(id)).then(function(){ delete pendDel[id]; });
+      });
+    });
+    if(flags.sleepDirty){
+      chain = chain.then(function(){
+        return req("PATCH", "/state/sleep", toFs({ start: sleepState ? sleepState.start : null })).then(function(){ flags.sleepDirty = false; });
+      });
+    }
+    if(flags.dailyDirty){
+      chain = chain.then(function(){
+        return req("PATCH", "/state/daily", toFs({ date: daily.date, vitd: !!daily.vitd, eyedrops: !!daily.eyedrops })).then(function(){ flags.dailyDirty = false; });
+      });
+    }
+    if(flags.avatarDirty){
+      chain = chain.then(function(){
+        return req("PATCH", "/state/avatar", toFs({ data: AVATAR_DATA_URI })).then(function(){ flags.avatarDirty = false; });
+      });
+    }
+    chain.then(pullAll).then(function(){ lastErr = ""; setSync("ok"); })
+      .catch(cloudFail)
+      .then(function(){
+        syncBusy = false; persistSync();
+        if(syncAgain) syncSoon();
+      });
+  }
+
+  function initCloud(){
+    if(!FIREBASE_CONFIG || !FAMILY_CODE){ setSync("local"); return; }
+    setSync("connecting");
+    known = lsGet(KNOWN_KEY, {});
+    var pd = lsGet(PEND_KEY, { add:{}, del:{} });
+    pendAdd = pd.add || {}; pendDel = pd.del || {};
+    flags = lsGet(FLAGS_KEY, flags);
+    if(!flags.migrated){
+      entries.forEach(function(e){ if(!known[e.id]) pendAdd[e.id] = true; });
+      if(sleepState) flags.sleepDirty = true;
+      if(daily.vitd || daily.eyedrops) flags.dailyDirty = true;
+      if(AVATAR_DATA_URI) flags.avatarDirty = true;
+      flags.migrated = true;
+    }
+    persistSync();
+    cloudOn = true;
+    syncNow();
+    setInterval(syncNow, 10000);
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden) syncNow(); });
+    window.addEventListener("focus", syncNow);
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function toLocalInputValue(d){
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function fmtTime(ts){ var d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+  function fmtDayLabel(ts){
+    var d=new Date(ts), today=new Date(), yest=new Date(); yest.setDate(today.getDate()-1);
+    var sameDay=function(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();};
+    if(sameDay(d,today)) return "Сегодня";
+    if(sameDay(d,yest)) return "Вчера";
+    var months=["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+    return d.getDate()+" "+months[d.getMonth()];
+  }
+  function agoText(ts){
+    var mins = Math.round((Date.now()-ts)/60000);
+    if(mins<1) return "только что";
+    if(mins<60) return mins+" мин назад";
+    var hrs=Math.floor(mins/60), rem=mins%60;
+    if(hrs<24) return hrs+" ч"+(rem?" "+rem+" мин":"")+" назад";
+    var days=Math.floor(hrs/24);
+    return days+" дн назад";
+  }
+  function fmtDuration(ms){
+    var mins = Math.round(ms/60000);
+    var h = Math.floor(mins/60), m = mins%60;
+    if(h<=0) return m+" мин";
+    return h+" ч"+(m?" "+m+" мин":"");
+  }
+
+  var ICONS = {feed:"🍼", diaper:"💩", weight:"⚖️", height:"📏", nurofen:"💊", sleep:"😴", note:"📝", solid:"🥣"};
+  var TITLES = {feed:"Кормление", diaper:"Подгузник", weight:"Вес", height:"Рост", nurofen:"Нурофен", sleep:"Сон", note:"Заметка", solid:"Прикорм"};
+  var DIAPER_LABEL = {pee:"Пописал", poop:"Покакал", both:"Писал и какал"};
+  var SIDE_LABEL = {l:"левая грудь", r:"правая грудь", both:"обе груди"};
+
+  function entrySubtitle(e){
+    if(e.type==="feed") return SIDE_LABEL[e.side] || "обе груди";
+    if(e.type==="diaper") return DIAPER_LABEL[e.diaper] || "";
+    if(e.type==="weight") return e.weight + " кг";
+    if(e.type==="height") return e.height + " см";
+    if(e.type==="nurofen") return e.dose ? e.dose+" мл" : "доза не указана";
+    if(e.type==="sleep") return "Спал "+fmtDuration(e.end-e.start)+" ("+fmtTime(e.start)+"–"+fmtTime(e.end)+")";
+    if(e.type==="note") return e.note || "";
+    if(e.type==="solid") return (e.food || "без названия") + (e.grams ? " — "+e.grams+" г" : "");
+    return "";
+  }
+
+  // ---------- аватар ----------
+  function renderAvatar(){
+    var el = document.getElementById("avatar");
+    if(AVATAR_DATA_URI){
+      el.style.backgroundImage = 'url("'+AVATAR_DATA_URI+'")';
+      el.textContent = "";
+    } else {
+      el.style.backgroundImage = "";
+      el.textContent = "👶";
+    }
+  }
+  function setAvatar(dataUri, fromCloud){
+    AVATAR_DATA_URI = dataUri;
+    try { localStorage.setItem(AVATAR_KEY, dataUri); } catch(e){}
+    renderAvatar();
+    if(!fromCloud){
+      flags.avatarDirty = true;
+      persistSync();
+      if(cloudOn) syncSoon();
+    }
+  }
+  document.getElementById("avatar").addEventListener("click", function(){
+    document.getElementById("avatarInput").click();
+  });
+  document.getElementById("avatarInput").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    var img = new Image();
+    var reader = new FileReader();
+    reader.onload = function(){
+      img.onload = function(){
+        var size = 220;
+        var canvas = document.createElement("canvas");
+        canvas.width = size; canvas.height = size;
+        var ctx = canvas.getContext("2d");
+        var side = Math.min(img.width, img.height);
+        var sx = (img.width-side)/2, sy = (img.height-side)/2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        setAvatar(canvas.toDataURL("image/jpeg", 0.82), false);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    ev.target.value = "";
+  });
+
+  // ---------- плакат-напоминалка ----------
+  function renderPoster(){
+    var el = document.getElementById("poster");
+    el.innerHTML =
+      '<div class="ptitle">Товарищ, не забывай!</div>'+
+      '<div class="pitem" data-key="vitd" data-done="'+daily.vitd+'">'+
+        '<span class="box">'+(daily.vitd?"✓":"")+'</span><span class="txt">Витамин Д дан сегодня?</span></div>'+
+      '<div class="pitem" data-key="eyedrops" data-done="'+daily.eyedrops+'">'+
+        '<span class="box">'+(daily.eyedrops?"✓":"")+'</span><span class="txt">Капли для глаз закапаны?</span></div>';
+    el.querySelectorAll(".pitem").forEach(function(it){
+      it.addEventListener("click", function(){
+        var k = it.dataset.key;
+        daily[k] = !daily[k];
+        saveDaily();
+        renderPoster();
+      });
+    });
+  }
+
+  // ---------- статистика ----------
+  function sleepTotalToday(){
+    var todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    var ts = todayStart.getTime();
+    var total = entries.filter(function(e){return e.type==="sleep" && e.start>=ts;})
+      .reduce(function(sum,e){return sum+(e.end-e.start);}, 0);
+    if(sleepState){ total += Math.max(0, Date.now()-sleepState.start); }
+    return total;
+  }
+  function renderStats(){
+    var el = document.getElementById("stats");
+    var todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    var todayTs = todayStart.getTime();
+    var feedsToday = entries.filter(function(e){return e.type==="feed" && e.time>=todayTs;});
+    var diapersToday = entries.filter(function(e){return e.type==="diaper" && e.time>=todayTs;});
+    var lastNurofen = entries.filter(function(e){return e.type==="nurofen";}).sort(function(a,b){return b.time-a.time;})[0];
+    var weights = entries.filter(function(e){return e.type==="weight";}).sort(function(a,b){return a.time-b.time;});
+    var lastWeight = weights[weights.length-1];
+
+    var sleepLine;
+    if(sleepState){
+      sleepLine = "Спит уже "+fmtDuration(Date.now()-sleepState.start);
+    } else {
+      var lastSleep = entries.filter(function(e){return e.type==="sleep";}).sort(function(a,b){return b.end-a.end;})[0];
+      sleepLine = lastSleep ? "Бодрствует "+fmtDuration(Date.now()-lastSleep.end) : "Сон ещё не отмечался";
+    }
+
+    el.innerHTML =
+      '<div class="stat-tile"><div class="num">'+feedsToday.length+'</div><div class="lbl">кормлений сегодня</div></div>'+
+      '<div class="stat-tile"><div class="num">'+diapersToday.length+'</div><div class="lbl">подгузников сегодня</div></div>'+
+      '<div class="stat-tile"><div class="num">'+(lastWeight?lastWeight.weight+" кг":"—")+'</div><div class="lbl">последний вес</div></div>'+
+      '<div class="stat-tile" style="grid-column:1/-1"><div class="num" style="font-size:.95rem">'+esc(sleepLine)+
+      ' · сна сегодня '+fmtDuration(sleepTotalToday())+'</div></div>'+
+      '<div class="stat-tile" style="grid-column:1/-1"><div class="num" style="font-size:.9rem">'+
+      (lastNurofen ? "Нурофен "+agoText(lastNurofen.time) : "Нурофен сегодня не давали")+
+      '</div></div>';
+  }
+
+  function updateSleepTile(){
+    var dot = document.getElementById("sleepDot");
+    dot.hidden = !sleepState;
+  }
+
+  // ---------- лента записей ----------
+  function renderTimeline(){
+    var el = document.getElementById("timeline");
+    if(entries.length===0 && !sleepState){
+      el.innerHTML = '<div class="empty"><div class="big">🍼</div>Записей пока нет.<br>Нажми на кнопку выше, чтобы добавить первую.</div>';
+      return;
+    }
+    var sorted = entries.slice().sort(function(a,b){return b.time-a.time;});
+    var html = "", lastLabel = null;
+    sorted.forEach(function(e){
+      var label = fmtDayLabel(e.time);
+      if(label!==lastLabel){ html += '<div class="day-label">'+esc(label)+'</div>'; lastLabel=label; }
+      html += '<div class="entry" data-id="'+e.id+'">'+
+        '<div class="ic '+e.type+'">'+ICONS[e.type]+'</div>'+
+        '<div class="main"><div class="title">'+TITLES[e.type]+'</div>'+
+        '<div class="sub">'+esc(entrySubtitle(e))+'</div></div>'+
+        '<div class="time">'+fmtTime(e.time)+'</div>'+
+        '<button class="del" data-id="'+e.id+'">🗑</button>'+
+      '</div>';
+    });
+    if(entries.length===0) html = '<div class="empty"><div class="big">😴</div>Сон идёт — первая запись появится, когда проснётся.</div>' + html;
+    el.innerHTML = html;
+  }
+
+  // ---------- графики: сравнение недель в процентах ----------
+  function countInRange(type, fromTs, toTs){
+    return entries.filter(function(e){ return e.type===type && e.time>=fromTs && e.time<toTs; }).length;
+  }
+  function sleepDurationInRange(fromTs, toTs){
+    return entries.filter(function(e){ return e.type==="sleep" && e.start>=fromTs && e.start<toTs; })
+      .reduce(function(sum,e){return sum+(e.end-e.start);}, 0);
+  }
+  function pctChange(curr, prev){
+    if(prev===0) return null;
+    return Math.round(((curr-prev)/prev)*100);
+  }
+  function pctBadgeHtml(pct){
+    if(pct===null) return '<span class="pct-sub">пока нет данных за прошлую неделю для сравнения</span>';
+    var arrow = pct>0 ? "▲" : pct<0 ? "▼" : "•";
+    var sign = pct>0 ? "+" : "";
+    return '<span class="pct-badge">'+arrow+" "+sign+pct+"%</span>";
+  }
+  function renderCompareCard(type, label, color){
+    var now = Date.now(), week = 7*24*60*60*1000;
+    var curr = countInRange(type, now-week, now);
+    var prev = countInRange(type, now-2*week, now-week);
+    var pct = pctChange(curr, prev);
+    var maxV = Math.max(curr, prev, 1);
+    return '<div class="chart-card"><h3>'+esc(label)+'</h3>'+
+      '<div class="pct-row">'+pctBadgeHtml(pct)+(pct!==null?'<span class="pct-sub">к прошлой неделе</span>':'')+'</div>'+
+      '<div class="bars">'+
+        '<div class="bar-col"><div class="val">'+prev+'</div><div class="bar" style="height:'+(prev/maxV*72)+'px;background:var(--border)"></div><div class="lbl">прошлая нед.</div></div>'+
+        '<div class="bar-col"><div class="val">'+curr+'</div><div class="bar" style="height:'+(curr/maxV*72)+'px;background:'+color+'"></div><div class="lbl">эта нед.</div></div>'+
+      '</div></div>';
+  }
+  function renderSleepCompareCard(){
+    var now = Date.now(), week = 7*24*60*60*1000;
+    var curr = sleepDurationInRange(now-week, now);
+    var prev = sleepDurationInRange(now-2*week, now-week);
+    var pct = pctChange(curr, prev);
+    var maxV = Math.max(curr, prev, 1);
+    var currH = (curr/3600000).toFixed(1), prevH = (prev/3600000).toFixed(1);
+    return '<div class="chart-card"><h3>Сон — неделя к неделе</h3>'+
+      '<div class="pct-row">'+pctBadgeHtml(pct)+(pct!==null?'<span class="pct-sub">к прошлой неделе</span>':'')+'</div>'+
+      '<div class="bars">'+
+        '<div class="bar-col"><div class="val">'+prevH+' ч</div><div class="bar" style="height:'+(prev/maxV*72)+'px;background:var(--border)"></div><div class="lbl">прошлая нед.</div></div>'+
+        '<div class="bar-col"><div class="val">'+currH+' ч</div><div class="bar" style="height:'+(curr/maxV*72)+'px;background:var(--accent6)"></div><div class="lbl">эта нед.</div></div>'+
+      '</div></div>';
+  }
+
+  function renderMeasureCard(type, label, unit, color){
+    var pts = entries.filter(function(e){return e.type===type;}).sort(function(a,b){return a.time-b.time;});
+    if(pts.length===0){
+      return '<div class="chart-card"><h3>'+esc(label)+'</h3><div class="pct-sub">Записей пока нет.</div></div>';
+    }
+    var first = pts[0], last = pts[pts.length-1];
+    var val = function(e){ return type==="weight" ? e.weight : e.height; };
+    var pct = first===last ? null : pctChange(val(last), val(first));
+
+    var svg = "";
+    if(pts.length>=2){
+      var w=400,h=120,padL=36,padR=12,padT=14,padB=20;
+      var xs=pts.map(function(e){return e.time;});
+      var ys=pts.map(val);
+      var minX=xs[0], maxX=xs[xs.length-1];
+      var minY=Math.min.apply(null,ys), maxY=Math.max.apply(null,ys);
+      if(minY===maxY){ minY-=0.5; maxY+=0.5; }
+      var yPad=(maxY-minY)*0.2; minY-=yPad; maxY+=yPad;
+      function X(t){ return padL + (maxX===minX?0:(t-minX)/(maxX-minX))*(w-padL-padR); }
+      function Y(v){ return padT + (1-(v-minY)/(maxY-minY))*(h-padT-padB); }
+      var polyPts = pts.map(function(e){return X(e.time)+","+Y(val(e));}).join(" ");
+      var ticksY=[minY,(minY+maxY)/2,maxY];
+      var grid = ticksY.map(function(v){
+        return '<line x1="'+padL+'" x2="'+(w-padR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--border)" stroke-width="1"/>'+
+          '<text x="'+(padL-6)+'" y="'+(Y(v)+4)+'" font-size="10" fill="var(--muted)" text-anchor="end">'+v.toFixed(1)+'</text>';
+      }).join("");
+      var lastPt = pts[pts.length-1];
+      svg = '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="График '+esc(label)+'">'+grid+
+        '<polyline points="'+polyPts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+        '<circle cx="'+X(lastPt.time)+'" cy="'+Y(val(lastPt))+'" r="4" fill="'+color+'"/></svg>';
+    }
+
+    return '<div class="chart-card"><h3>'+esc(label)+' · сейчас '+val(last)+' '+unit+'</h3>'+
+      '<div class="pct-row">'+(pct!==null ? '<span class="pct-badge">'+(pct>0?"+":"")+pct+'%</span><span class="pct-sub">с первой записи</span>' : '<span class="pct-sub">нужна вторая запись для сравнения</span>')+'</div>'+
+      svg+'</div>';
+  }
+
+  function renderNurofenCard(){
+    var now = Date.now(), week = 7*24*60*60*1000;
+    var list = entries.filter(function(e){return e.type==="nurofen";}).sort(function(a,b){return b.time-a.time;});
+    var thisWeek = list.filter(function(e){return e.time>=now-week;});
+    var last = list[0];
+    return '<div class="chart-card"><h3>Нурофен</h3>'+
+      '<div class="pct-row"><span class="pct-badge">'+thisWeek.length+'</span><span class="pct-sub">приёмов за 7 дней</span></div>'+
+      '<div class="pct-sub" style="margin-top:6px">'+(last ? "Последний раз: "+agoText(last.time) : "Пока не давали")+'</div></div>';
+  }
+
+  function renderSolidCard(){
+    var now = Date.now(), week = 7*24*60*60*1000;
+    var list = entries.filter(function(e){return e.type==="solid";}).sort(function(a,b){return b.time-a.time;});
+    var thisWeek = list.filter(function(e){return e.time>=now-week;});
+    var byFood = {};
+    list.forEach(function(e){
+      var k = (e.food||"").toLowerCase();
+      if(!byFood[k]) byFood[k] = { food: e.food, count:0, last:0 };
+      byFood[k].count++;
+      if(e.time > byFood[k].last) byFood[k].last = e.time;
+    });
+    var foods = Object.keys(byFood).map(function(k){return byFood[k];}).sort(function(a,b){return b.last-a.last;});
+    var rows = foods.length ? foods.map(function(f){
+      return '<div class="pct-sub" style="display:flex;justify-content:space-between;margin-top:4px">'+
+        '<span>'+esc(f.food)+'</span><span>'+f.count+'× · '+agoText(f.last)+'</span></div>';
+    }).join("") : '<div class="pct-sub" style="margin-top:6px">Прикорм ещё не начинали</div>';
+    return '<div class="chart-card"><h3>Прикорм</h3>'+
+      '<div class="pct-row"><span class="pct-badge">'+thisWeek.length+'</span><span class="pct-sub">приёмов за 7 дней</span></div>'+
+      rows+'</div>';
+  }
+
+  function renderCharts(){
+    var el = document.getElementById("chartsWrap");
+    el.innerHTML =
+      renderCompareCard("diaper", "Подгузники — неделя к неделе", "var(--accent2)") +
+      renderCompareCard("feed", "Кормления — неделя к неделе", "var(--accent)") +
+      renderSleepCompareCard() +
+      renderMeasureCard("weight", "Вес", "кг", "var(--accent3)") +
+      renderMeasureCard("height", "Рост", "см", "var(--accent4)") +
+      renderNurofenCard() +
+      renderSolidCard();
+  }
+
+  function renderAll(){ renderPoster(); renderStats(); renderTimeline(); renderCharts(); updateSleepTile(); }
+
+  // ---------- табы ----------
+  function setTab(tab){
+    document.getElementById("tabHome").hidden = tab!=="home";
+    document.getElementById("tabCharts").hidden = tab!=="charts";
+    document.querySelectorAll("#tabs button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.tab===tab ? "true":"false");
+    });
+    try{ localStorage.setItem(TAB_KEY, tab); }catch(e){}
+  }
+  document.getElementById("tabs").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-tab]");
+    if(!b) return;
+    setTab(b.dataset.tab);
+    if(b.dataset.tab==="charts") renderCharts();
+  });
+
+  // ---------- формы добавления ----------
+  var formArea = document.getElementById("formArea");
+  var activeType = null;
+
+  function closeForm(){
+    activeType = null;
+    formArea.innerHTML = "";
+    document.querySelectorAll(".qa").forEach(function(b){ b.removeAttribute("data-active"); });
+  }
+
+  function openForm(type){
+    if(activeType===type){ closeForm(); return; }
+    activeType = type;
+    document.querySelectorAll(".qa").forEach(function(b){
+      b.setAttribute("data-active", b.dataset.type===type ? "true" : "false");
+    });
+    var now = toLocalInputValue(new Date());
+    var html = '<div class="card"><h3>'+ICONS[type]+' '+TITLES[type]+'</h3>';
+
+    if(type==="feed"){
+      html += seg("side", [["l","левая"],["r","правая"],["both","обе"]], "both") +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="diaper"){
+      html += seg("diaper", [["pee","пи"],["poop","какашка"],["both","оба"]], "pee") +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="weight"){
+      html += field("Вес, кг", '<input type="number" inputmode="decimal" step="0.01" id="f_weight" placeholder="например 9.0">') +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="height"){
+      html += field("Рост, см", '<input type="number" inputmode="decimal" step="0.1" id="f_height" placeholder="например 65">') +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="nurofen"){
+      html += field("Доза, мл (необязательно)", '<input type="number" inputmode="decimal" step="0.1" id="f_dose" placeholder="например 2.5">') +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="solid"){
+      html += field("Продукт", '<input type="text" id="f_food" placeholder="например кабачок">') +
+        field("Количество, г (необязательно)", '<input type="number" inputmode="decimal" step="1" id="f_grams" placeholder="например 30">') +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="note"){
+      html += field("Заметка", '<textarea id="f_note" placeholder="Что хочешь запомнить"></textarea>') +
+        field("Когда", '<input type="datetime-local" id="f_time" value="'+now+'">');
+    } else if(type==="sleep"){
+      if(sleepState){
+        html += '<p class="note" style="margin-bottom:12px">Сон начался в '+fmtTime(sleepState.start)+'. Отметь, когда проснулся.</p>'+
+          field("Проснулся в", '<input type="datetime-local" id="f_time" value="'+now+'">');
+      } else {
+        html += '<p class="note" style="margin-bottom:12px">Отметь время, когда малыш начал засыпать.</p>'+
+          field("Начало сна", '<input type="datetime-local" id="f_time" value="'+now+'">');
+      }
+    }
+
+    var saveLabel = (type==="sleep") ? (sleepState ? "Проснулся" : "Начать сон") : "Сохранить";
+    html += '<div class="card-actions"><button class="btn btn-ghost" id="btnCancel">Отмена</button>'+
+      '<button class="btn btn-primary" id="btnSave">'+saveLabel+'</button></div></div>';
+
+    formArea.innerHTML = html;
+
+    if(type==="feed" || type==="diaper"){
+      formArea.querySelectorAll(".seg button").forEach(function(b){
+        b.addEventListener("click", function(){
+          b.parentElement.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false");});
+          b.setAttribute("aria-pressed","true");
+        });
+      });
+    }
+    document.getElementById("btnCancel").addEventListener("click", closeForm);
+    document.getElementById("btnSave").addEventListener("click", function(){ saveEntry(type); });
+  }
+
+  function seg(name, opts, def){
+    var buttons = opts.map(function(o){
+      return '<button type="button" aria-pressed="'+(o[0]===def?"true":"false")+'" data-val="'+o[0]+'" data-seg="'+name+'">'+o[1]+'</button>';
+    }).join("");
+    return '<div class="field"><label>'+(name==="side"?"Какая грудь":"Что было")+'</label><div class="seg" data-seg-group="'+name+'">'+buttons+'</div></div>';
+  }
+  function field(label, inputHtml){
+    return '<div class="field"><label>'+esc(label)+'</label>'+inputHtml+'</div>';
+  }
+
+  function segValue(name){
+    var pressed = formArea.querySelector('[data-seg="'+name+'"][aria-pressed="true"]');
+    return pressed ? pressed.dataset.val : null;
+  }
+
+  function saveEntry(type){
+    var timeVal = document.getElementById("f_time").value;
+    var time = timeVal ? new Date(timeVal).getTime() : Date.now();
+
+    if(type==="sleep"){
+      if(sleepState){
+        if(time <= sleepState.start){ return; }
+        entries.push({ id: uid(), type:"sleep", start: sleepState.start, end: time, time: time });
+        saveEntries();
+        sleepState = null;
+        saveSleepState();
+      } else {
+        sleepState = { start: time };
+        saveSleepState();
+      }
+      closeForm();
+      renderAll();
+      return;
+    }
+
+    var e = { id: uid(), type: type, time: time };
+
+    if(type==="feed"){
+      e.side = segValue("side") || "both";
+    } else if(type==="diaper"){
+      e.diaper = segValue("diaper") || "pee";
+    } else if(type==="weight"){
+      var wv = document.getElementById("f_weight").value;
+      if(!wv){ return; }
+      e.weight = Number(wv);
+    } else if(type==="height"){
+      var hv = document.getElementById("f_height").value;
+      if(!hv){ return; }
+      e.height = Number(hv);
+    } else if(type==="nurofen"){
+      var dv = document.getElementById("f_dose").value;
+      if(dv) e.dose = Number(dv);
+    } else if(type==="note"){
+      var nv = document.getElementById("f_note").value.trim();
+      if(!nv){ return; }
+      e.note = nv;
+    } else if(type==="solid"){
+      var fv = document.getElementById("f_food").value.trim();
+      if(!fv){ return; }
+      e.food = fv;
+      var gv = document.getElementById("f_grams").value;
+      if(gv) e.grams = Number(gv);
+    }
+
+    entries.push(e);
+    saveEntries();
+    closeForm();
+    renderAll();
+  }
+
+  document.getElementById("quickActions").addEventListener("click", function(ev){
+    var btn = ev.target.closest(".qa");
+    if(!btn) return;
+    openForm(btn.dataset.type);
+  });
+
+  // ---------- удаление с подтверждением (без confirm()) ----------
+  document.getElementById("timeline").addEventListener("click", function(ev){
+    var btn = ev.target.closest(".del");
+    if(!btn) return;
+    if(btn.dataset.confirm==="true"){
+      var id = btn.dataset.id;
+      entries = entries.filter(function(e){ return e.id!==id; });
+      saveEntries();
+      renderAll();
+    } else {
+      document.querySelectorAll(".del[data-confirm='true']").forEach(function(b){
+        b.dataset.confirm="false"; b.textContent="🗑";
+      });
+      btn.dataset.confirm = "true";
+      btn.textContent = "удалить?";
+      setTimeout(function(){
+        if(btn.dataset.confirm==="true"){ btn.dataset.confirm="false"; btn.textContent="🗑"; }
+      }, 3000);
+    }
+  });
+
+  // ---------- настройки: экспорт / импорт ----------
+  var backdrop = document.getElementById("sheetBackdrop");
+  var sheet = document.getElementById("settingsSheet");
+  function openSheet(){ backdrop.hidden=false; sheet.hidden=false; }
+  function closeSheet(){ backdrop.hidden=true; sheet.hidden=true; document.getElementById("importMsg").textContent=""; }
+  document.getElementById("btnSettings").addEventListener("click", openSheet);
+  document.getElementById("btnClose").addEventListener("click", closeSheet);
+  backdrop.addEventListener("click", closeSheet);
+
+  document.getElementById("btnExport").addEventListener("click", function(){
+    var box = document.getElementById("exportBox");
+    box.value = JSON.stringify(entries);
+    box.focus(); box.select();
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(box.value).catch(function(){});
+    }
+  });
+
+  document.getElementById("btnImport").addEventListener("click", function(){
+    var msg = document.getElementById("importMsg");
+    var raw = document.getElementById("importBox").value.trim();
+    if(!raw){ msg.textContent = "Вставь текст перед загрузкой."; return; }
+    try {
+      var incoming = JSON.parse(raw);
+      if(!Array.isArray(incoming)) throw new Error("not array");
+      var existingIds = {};
+      entries.forEach(function(e){ existingIds[e.id]=true; });
+      var added = 0;
+      incoming.forEach(function(e){
+        if(e && e.id && !existingIds[e.id]){ entries.push(e); existingIds[e.id]=true; added++; }
+      });
+      saveEntries();
+      renderAll();
+      msg.textContent = "Готово: добавлено новых записей — "+added+".";
+    } catch(e){
+      msg.textContent = "Не получилось прочитать текст. Проверь, что вставил целиком.";
+    }
+  });
+
+  loadEntries();
+  loadDaily();
+  loadSleepState();
+  renderAvatar();
+  renderAll();
+  var savedTab = "home";
+  try { savedTab = localStorage.getItem(TAB_KEY) || "home"; } catch(e){}
+  setTab(savedTab);
+  initCloud();
+})();
+</script>
